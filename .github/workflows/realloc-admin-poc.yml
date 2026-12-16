@@ -30,7 +30,7 @@ jobs:
 
       - name: Install Solana CLI
         run: |
-          sh -c "$(curl -sSfL https://release.anza.xyz/v2.1.21/install)"
+          sh -c "$(curl -sSfL https://release.anza.xyz/v4.0.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
       - name: Install Anchor CLI
@@ -55,12 +55,6 @@ jobs:
 
           path = Path("Anchor.toml")
           config = path.read_text()
-
-          config = config.replace(
-              'solana_version = "4.0.0"',
-              'solana_version = "2.1.21"',
-              1
-          )
 
           if "[scripts]" in config:
               raise SystemExit("Anchor.toml sudah memiliki [scripts]; hentikan agar tidak menimpa konfigurasi.")
