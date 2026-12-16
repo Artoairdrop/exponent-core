@@ -69,3 +69,22 @@ jobs:
             -v "$GITHUB_WORKSPACE:/workspace" \
             -w /workspace \
             solanafoundation/anchor:v0.31.1 anchor test
+
+      - name: Diagnose local validator startup
+        if: always()
+        run: |
+          echo "===== Anchor/Solana binaries in container ====="
+          docker run --rm solanafoundation/anchor:v0.31.1 sh -lc '
+            command -v anchor || true
+            anchor --version || true
+            command -v solana-test-validator || true
+            solana-test-validator --version || true
+          '
+          echo "===== Validator ledger log ====="
+          if [ -f .anchor/test-ledger/test-ledger-log.txt ]; then
+            tail -n 200 .anchor/test-ledger/test-ledger-log.txt
+          else
+            echo "test-ledger-log.txt tidak dibuat"
+          fi
+          echo "===== Ledger directory ====="
+          ls -la .anchor/test-ledger 2>/dev/null || true
