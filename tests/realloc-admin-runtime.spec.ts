@@ -106,7 +106,25 @@ describe("Exponent Admin unauthorized realloc growth PoC - LOCAL ONLY", () => {
       "Existing Admin account bytes unexpectedly changed"
     );
 
+    // Boundary check: the deployed instruction accepts additional_bytes: u16
+    // and computes current_size + additional_bytes. Zero must be a no-op;
+    // there is no negative/shrink input in this instruction's ABI.
+    await program.methods.reallocAdmin(0).accounts({
+      signer: attacker.publicKey,
+      adminAccount: adminPda,
+      systemProgram: SystemProgram.programId,
+    }).signers([attacker]).rpc();
+
+    const afterZero = await provider.connection.getAccountInfo(adminPda);
+    assert.isNotNull(afterZero);
+    assert.equal(
+      afterZero!.data.length,
+      targetLength,
+      "Zero additional_bytes unexpectedly changed account allocation"
+    );
+
     console.log("Unauthorized growth succeeded.");
+    console.log("Zero-byte realloc was a no-op; shrink is not exposed by this ABI.");
     console.log("Existing Admin state remains deserializable.");
   });
 });
