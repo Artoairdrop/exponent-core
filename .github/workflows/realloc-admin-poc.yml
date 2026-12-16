@@ -86,5 +86,11 @@ jobs:
           else
             echo "test-ledger-log.txt tidak dibuat"
           fi
+          echo "===== Validator process log ====="
+          if [ -f .anchor/test-ledger/validator.log ]; then
+            tail -n 250 .anchor/test-ledger/validator.log
+          else
+            echo "validator.log tidak ditemukan"
+          fi
           echo "===== Ledger directory ====="
           ls -la .anchor/test-ledger 2>/dev/null || true
