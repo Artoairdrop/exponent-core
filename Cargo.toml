@@ -3,10 +3,10 @@ members = ["libraries/*", "programs/*"]
 resolver = "2"
 
 [workspace.metadata.cli]
-solana = "2.1.0"
+solana = "2.2.17"
 
 [workspace.metadata.solana]
-tools-version = "v1.46.1"
+tools-version = "v1.48"
 
 [profile.release]
 overflow-checks = true
