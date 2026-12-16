@@ -33,14 +33,10 @@ jobs:
           sh -c "$(curl -sSfL https://release.anza.xyz/v4.0.0/install)"
           echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
 
-      - name: Install Anchor CLI
+      - name: Verify Anchor container
         run: |
-          cargo install --git https://github.com/solana-foundation/anchor avm --locked
-          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
-          export PATH="$HOME/.avm/bin:$PATH"
-          avm install 0.31.1
-          avm use 0.31.1
-          anchor --version
+          docker pull solanafoundation/anchor:v0.31.1
+          docker run --rm solanafoundation/anchor:v0.31.1 anchor --version
 
       - name: Install project dependencies
         run: yarn install --frozen-lockfile
@@ -68,4 +64,8 @@ jobs:
           PY
 
       - name: Run local runtime PoC
-        run: anchor test
+        run: |
+          docker run --rm --network host \
+            -v "$GITHUB_WORKSPACE:/workspace" \
+            -w /workspace \
+            solanafoundation/anchor:v0.31.1 anchor test
