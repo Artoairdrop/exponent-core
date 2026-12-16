@@ -1,0 +1,77 @@
+name: Realloc Admin Runtime PoC
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "programs/exponent_admin/**"
+      - "tests/realloc-admin-runtime.spec.ts"
+      - "Cargo.lock"
+      - "Anchor.toml"
+      - "yarn.lock"
+      - ".github/workflows/realloc-admin-poc.yml"
+
+jobs:
+  runtime-poc:
+    runs-on: ubuntu-24.04
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: yarn
+
+      - name: Setup Rust
+        uses: dtolnay/rust-toolchain@stable
+
+      - name: Install Solana CLI
+        run: |
+          sh -c "$(curl -sSfL https://release.anza.xyz/v2.1.21/install)"
+          echo "$HOME/.local/share/solana/install/active_release/bin" >> "$GITHUB_PATH"
+
+      - name: Install Anchor CLI
+        run: |
+          cargo install --git https://github.com/solana-foundation/anchor avm --locked
+          echo "$HOME/.avm/bin" >> "$GITHUB_PATH"
+          export PATH="$HOME/.avm/bin:$PATH"
+          avm install 0.31.1
+          avm use 0.31.1
+          anchor --version
+
+      - name: Install project dependencies
+        run: yarn install --frozen-lockfile
+
+      - name: Prepare local test wallet
+        run: solana-keygen new --no-bip39-passphrase --silent --outfile testkp.json
+
+      - name: Configure isolated PoC test
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+
+          path = Path("Anchor.toml")
+          config = path.read_text()
+
+          config = config.replace(
+              'solana_version = "4.0.0"',
+              'solana_version = "2.1.21"',
+              1
+          )
+
+          if "[scripts]" in config:
+              raise SystemExit("Anchor.toml sudah memiliki [scripts]; hentikan agar tidak menimpa konfigurasi.")
+
+          config += """
+          [scripts]
+          test = "yarn run ts-mocha -p ./tsconfig.json -t 1000000 tests/realloc-admin-runtime.spec.ts"
+          """
+
+          path.write_text(config)
+          PY
+
+      - name: Run local runtime PoC
+        run: anchor test
